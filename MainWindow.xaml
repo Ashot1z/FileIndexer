@@ -1,0 +1,136 @@
+<Window x:Class="FileIndexer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FileIndexer — индексация папок с поиском и превью"
+        Height="700" Width="1150"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- папки -->
+            <RowDefinition Height="Auto"/>  <!-- панель индексации -->
+            <RowDefinition Height="Auto"/>  <!-- строка поиска -->
+            <RowDefinition Height="*"/>     <!-- таблица + превью -->
+            <RowDefinition Height="Auto"/>  <!-- статус-бар -->
+        </Grid.RowDefinitions>
+
+        <!-- ── Панель папок ─────────────────────────────────────── -->
+        <GroupBox Grid.Row="0" Header="Корневые папки" Margin="8,8,8,0" Padding="4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <ListBox x:Name="FoldersList" Grid.Column="0" Height="80"
+                         SelectionMode="Extended"/>
+
+                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                    <Button x:Name="AddFolderButton" Content="Добавить папку…"
+                            Padding="10,4" Click="AddFolderButton_Click"/>
+                    <Button x:Name="RemoveFolderButton" Content="Удалить выбранную"
+                            Padding="10,4" Margin="0,6,0,0" Click="RemoveFolderButton_Click"/>
+                    <Button x:Name="ClearFoldersButton" Content="Очистить список"
+                            Padding="10,4" Margin="0,6,0,0" Click="ClearFoldersButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- ── Панель индексации ────────────────────────────────── -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,8,8,0">
+            <Button x:Name="IndexButton" Content="Индексировать"
+                    Padding="14,5" FontWeight="Bold" Click="IndexButton_Click"/>
+            <Button x:Name="CancelButton" Content="Отмена"
+                    Padding="14,5" Margin="8,0,0,0" IsEnabled="False"
+                    Click="CancelButton_Click"/>
+            <ProgressBar x:Name="IndexProgress" Width="260" Height="18"
+                         Margin="12,0,0,0" VerticalAlignment="Center"
+                         IsIndeterminate="True" Visibility="Collapsed"/>
+            <TextBlock x:Name="CurrentPathText" Margin="12,0,0,0"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       MaxWidth="420" Foreground="Gray"/>
+        </StackPanel>
+
+        <!-- ── Строка поиска ────────────────────────────────────── -->
+        <GroupBox Grid.Row="2" Header="Поиск" Margin="8,8,8,0" Padding="4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="1.4*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBox x:Name="SearchBox" Grid.Column="0" Margin="2"
+                         VerticalContentAlignment="Center" Padding="4,3"
+                         TextChanged="SearchBox_TextChanged"/>
+
+                <ComboBox x:Name="CategoryBox" Grid.Column="1" Margin="2"
+                          VerticalContentAlignment="Center"
+                          SelectionChanged="FilterChanged"/>
+
+                <TextBox x:Name="ExtensionBox" Grid.Column="2" Width="90" Margin="2"
+                         VerticalContentAlignment="Center" Padding="4,3"
+                         ToolTip="Расширение, например .txt"
+                         TextChanged="FilterChanged"/>
+
+                <TextBox x:Name="MinSizeBox" Grid.Column="3" Width="90" Margin="2"
+                         VerticalContentAlignment="Center" Padding="4,3"
+                         ToolTip="Мин. размер, байт"
+                         TextChanged="FilterChanged"/>
+
+                <TextBox x:Name="ContentBox" Grid.Column="4" Margin="2"
+                         VerticalContentAlignment="Center" Padding="4,3"
+                         ToolTip="Поиск по содержимому текстовых файлов"
+                         TextChanged="FilterChanged"/>
+
+                <Button Grid.Column="5" Content="Сбросить" Margin="2"
+                        Padding="10,3" Click="ResetFilters_Click"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- ── Таблица результатов + превью ─────────────────────── -->
+        <Grid Grid.Row="3" Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="ResultsGrid" Grid.Column="0"
+                      AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Single" SelectionChanged="ResultsGrid_SelectionChanged"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      CanUserSortColumns="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="2*"/>
+                    <DataGridTextColumn Header="Расширение" Binding="{Binding Extension}" Width="Auto"/>
+                    <DataGridTextColumn Header="Категория" Binding="{Binding Category}" Width="Auto"/>
+                    <DataGridTextColumn Header="Размер" Binding="{Binding SizeHuman}" Width="Auto"/>
+                    <DataGridTextColumn Header="Изменён" Binding="{Binding Modified, StringFormat={}{0:dd.MM.yyyy HH:mm}}" Width="Auto"/>
+                    <DataGridTextColumn Header="Путь" Binding="{Binding FullPath}" Width="3*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <GroupBox Grid.Column="2" Header="Превью" Padding="4">
+                <ScrollViewer x:Name="PreviewHost" VerticalScrollBarVisibility="Auto"/>
+            </GroupBox>
+        </Grid>
+
+        <!-- ── Статус-бар ───────────────────────────────────────── -->
+        <StatusBar Grid.Row="4">
+            <StatusBarItem>
+                <TextBlock x:Name="IndexCountText" Text="Файлов в индексе: 0"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="LastIndexText" Text="Индексация не выполнялась"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="SearchTimeText" Text=""/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
